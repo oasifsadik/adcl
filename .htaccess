@@ -1,0 +1,49 @@
+# ADCL — ardent-bd.com
+# Works on OpenLiteSpeed (CyberPanel) and Apache. Test after upload; remove the HTTPS/www block
+# if Cloudflare or CyberPanel already forces HTTPS + www (avoids redirect loops).
+
+Options -Indexes
+ErrorDocument 404 /404.html
+
+# ── Force HTTPS + www (matches canonical https://www.ardent-bd.com/) ──
+RewriteEngine On
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} !^www\. [NC]
+RewriteRule ^ https://www.ardent-bd.com%{REQUEST_URI} [L,R=301]
+
+# ── Never serve dotfiles or source documents ──
+RewriteRule (^|/)\.(?!well-known) - [F]
+RewriteRule \.(docx|zip|md|log|bak)$ - [F,NC]
+
+# ── Security headers ──
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# ── Browser caching ──
+# Filenames are not versioned, so keep CSS/JS/images moderate. When you replace an asset,
+# either rename it or bump ?v=2 in the HTML.
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/html "access plus 1 hour"
+ExpiresByType text/css "access plus 7 days"
+ExpiresByType application/javascript "access plus 7 days"
+ExpiresByType text/javascript "access plus 7 days"
+ExpiresByType application/json "access plus 1 day"
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType image/jpeg "access plus 30 days"
+ExpiresByType image/svg+xml "access plus 30 days"
+ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# Compression (gzip/brotli) is a server-level switch on OpenLiteSpeed:
+# CyberPanel → WebAdmin (port 7080) → Server Configuration → Tuning → Enable Compression = Yes.
+# Apache fallback:
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml text/xml
+</IfModule>
